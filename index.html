@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
@@ -14,11 +14,11 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: var(--bg);
             margin: 0;
-            padding: 20px;
+            padding: 15px;
             color: #1e293b;
         }
         .container {
-            max-width: 1000px;
+            max-width: 1100px;
             margin: 0 auto;
             background: white;
             padding: 20px;
@@ -29,6 +29,7 @@
             text-align: center;
             color: var(--primary);
             margin-bottom: 20px;
+            font-size: 20px;
         }
         .search-box {
             width: 100%;
@@ -44,6 +45,13 @@
         .search-box:focus {
             border-color: var(--primary);
         }
+        .instruction {
+            text-align: center;
+            color: #64748b;
+            font-style: italic;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
         .table-wrapper {
             overflow-x: auto;
         }
@@ -51,9 +59,10 @@
             width: 100%;
             border-collapse: collapse;
             font-size: 15px;
+            white-space: nowrap;
         }
         th, td {
-            padding: 10px 12px;
+            padding: 12px 10px;
             border-bottom: 1px solid var(--border);
             text-align: left;
         }
@@ -63,30 +72,29 @@
             position: sticky;
             top: 0;
         }
-        tr:hover {
-            background-color: #f8fafc;
+        /* Hiệu ứng khi đưa chuột vào dòng */
+        tbody tr {
+            cursor: pointer;
+            transition: background-color 0.2s;
         }
+        tbody tr:hover {
+            background-color: #e0f2fe;
+        }
+        /* Làm nổi bật số điện thoại */
         .phone-number {
-            font-weight: 600;
+            font-weight: 700;
             color: #059669;
             font-family: monospace;
             font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
         }
-        .btn {
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            transition: opacity 0.2s;
-            margin-right: 5px;
+        .icon-copy {
+            font-size: 14px;
+            opacity: 0.5;
         }
-        .btn:hover { opacity: 0.8; }
-        .btn-copy-all {
-            background-color: #64748b;
-        }
+        
         /* Toast thông báo */
         #toast {
             visibility: hidden;
@@ -97,7 +105,7 @@
             border-radius: 8px;
             padding: 16px;
             position: fixed;
-            z-index: 1;
+            z-index: 100;
             left: 50%;
             bottom: 30px;
             transform: translateX(-50%);
@@ -111,9 +119,10 @@
             visibility: visible;
             opacity: 1;
         }
+        /* Responsive cho điện thoại */
         @media (max-width: 600px) {
             .hide-mobile { display: none; }
-            .btn { padding: 8px 10px; font-size: 12px; }
+            th, td { padding: 10px 8px; font-size: 14px;}
         }
     </style>
 </head>
@@ -121,7 +130,9 @@
 
 <div class="container">
     <h2>Danh Sách Phụ Huynh Học Sinh</h2>
-    <input type="text" id="searchInput" class="search-box" placeholder="🔍 Tìm kiếm theo tên học sinh, lớp, hoặc giáo viên...">
+    <div class="instruction">👇 Chạm / Click vào dòng bất kỳ để sao chép SĐT</div>
+    
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 Tìm theo tên, lớp, hoặc giáo viên phụ trách...">
     
     <div class="table-wrapper">
         <table id="dataTable">
@@ -131,23 +142,22 @@
                     <th>Họ và tên</th>
                     <th class="hide-mobile">Giới tính</th>
                     <th>Lớp</th>
-                    <th>SĐT Phụ huynh</th>
-                    <th class="hide-mobile">GV Phụ trách</th>
-                    <th>Thao tác</th>
+                    <th>SĐT Phụ huynh (Click để copy)</th>
+                    <th style="text-align: right;">GV Phụ trách</th>
                 </tr>
             </thead>
             <tbody id="tableBody">
-                <!-- Dữ liệu sẽ được chèn tự động bằng JS -->
+                <!-- Dữ liệu sẽ được chèn tự động -->
             </tbody>
         </table>
     </div>
 </div>
 
-<!-- Thông báo khi copy thành công -->
+<!-- Thông báo -->
 <div id="toast">Đã copy!</div>
 
 <script>
-    // Dữ liệu trích xuất từ ảnh
+    // Dữ liệu 48 học sinh trích xuất từ ảnh
     const students = [
         [1, "Đỗ Hoàng Tùng", "Nam", "Lớp 8", "0983969988", "C yến"],
         [2, "Phạm Đức Anh", "Nam", "Lớp 6A8", "0983125890", "E Liễu"],
@@ -188,15 +198,15 @@
         [37, "Trần Cảnh Bình", "Nam", "Lớp 7A8", "0915092090", "C Mùi"],
         [38, "Phạm Minh Đức", "Nam", "Lớp 8A1", "0978488457", "A Dũng"],
         [39, "Nguyễn Như Quý Kiên", "Nam", "Lớp 8A2", "0906194152", "A Dũng"],
-        [40, "Phạm Khánh Ngân", "Nữ", "8A7", "975650495", "C Phương Dung"],
-        [41, "Nguyễn Đăng Phú", "Nam", "8A6", "935223888", "C Phương Dung"],
+        [40, "Phạm Khánh Ngân", "Nữ", "8A7", "0975650495", "C Phương Dung"],
+        [41, "Nguyễn Đăng Phú", "Nam", "8A6", "0935223888", "C Phương Dung"],
         [42, "Nguyễn Thuận An", "Nữ", "Lớp 7", "0979352911", "c Mùi"],
-        [43, "Mai Xuân Minh Trí", "Nam", "Lớp 6A9", "987360207", "c Mùi"],
-        [44, "Nguyễn Lĩnh Đạt", "Nam", "Lớp 6A7", "979629691", "c Hằng"],
-        [45, "Trần Hữu Gia Hưng", "Nam", "Lớp 6A7", "919150591", "c Hằng"],
-        [46, "Nguyễn Nam Anh", "Nam", "Lớp 6A7", "886948888", "c Hằng"],
-        [47, "Nguyễn Ngọc Cẩm Tú", "Nữ", "Lớp 6A7", "989533136", "c Hằng"],
-        [48, "Phạm Đức Minh", "Nam", "Lớp 6A7", "985991992", "c Hằng"]
+        [43, "Mai Xuân Minh Trí", "Nam", "Lớp 6A9", "0987360207", "c Mùi"],
+        [44, "Nguyễn Lĩnh Đạt", "Nam", "Lớp 6A7", "0979629691", "c Hằng"],
+        [45, "Trần Hữu Gia Hưng", "Nam", "Lớp 6A7", "0919150591", "c Hằng"],
+        [46, "Nguyễn Nam Anh", "Nam", "Lớp 6A7", "0886948888", "c Hằng"],
+        [47, "Nguyễn Ngọc Cẩm Tú", "Nữ", "Lớp 6A7", "0989533136", "c Hằng"],
+        [48, "Phạm Đức Minh", "Nam", "Lớp 6A7", "0985991992", "c Hằng"]
     ];
 
     const tbody = document.getElementById('tableBody');
@@ -208,43 +218,41 @@
         tbody.innerHTML = '';
         data.forEach(row => {
             const tr = document.createElement('tr');
+            // Gắn sự kiện click vào cả dòng để copy SĐT
+            tr.onclick = () => copyPhone(row[4], row[1]);
+            
             tr.innerHTML = `
                 <td>${row[0]}</td>
                 <td><strong>${row[1]}</strong></td>
                 <td class="hide-mobile">${row[2]}</td>
                 <td>${row[3]}</td>
-                <td class="phone-number">${row[4]}</td>
-                <td class="hide-mobile">${row[5]}</td>
                 <td>
-                    <button class="btn" onclick="copyText('${row[4]}', 'SĐT')">Copy SĐT</button>
-                    <button class="btn btn-copy-all" onclick="copyFullInfo('${row[1]}', '${row[3]}', '${row[4]}')">Copy Info</button>
+                    <span class="phone-number">
+                        ${row[4]} <span class="icon-copy">📋</span>
+                    </span>
                 </td>
+                <td style="text-align: right; font-weight: 500; color: #475569;">${row[5]}</td>
             `;
             tbody.appendChild(tr);
         });
     }
 
-    // Hàm copy text
-    function copyText(text, type) {
-        // Xóa khoảng trắng và các ký tự lạ trong số điện thoại
-        let cleanText = text.replace(/[^0-9]/g, ''); 
+    // Hàm xử lý copy SĐT
+    function copyPhone(phone, studentName) {
+        // Lọc bỏ mọi ký tự không phải là số (dấu cách, dấu phẩy, dấu sao...)
+        let cleanPhone = phone.replace(/[^0-9]/g, ''); 
         
-        navigator.clipboard.writeText(cleanText).then(() => {
-            showToast(`Đã copy ${type}: ${cleanText}`);
+        navigator.clipboard.writeText(cleanPhone).then(() => {
+            showToast(`Đã copy SĐT của ${studentName}: ${cleanPhone}`);
         }).catch(err => {
-            alert('Lỗi khi copy: ' + err);
-        });
-    }
-
-    // Hàm copy thông tin đầy đủ (Tên + Lớp + SĐT)
-    function copyFullInfo(name, className, phone) {
-        let cleanPhone = phone.replace(/[^0-9]/g, '');
-        let textToCopy = `${name} - ${className} - ${cleanPhone}`;
-        
-        navigator.clipboard.writeText(textToCopy).then(() => {
-            showToast(`Đã copy: ${textToCopy}`);
-        }).catch(err => {
-            alert('Lỗi khi copy: ' + err);
+            // Phương án dự phòng cho trình duyệt cũ / ko hỗ trợ clipboard API
+            const textArea = document.createElement("textarea");
+            textArea.value = cleanPhone;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textArea);
+            showToast(`Đã copy SĐT: ${cleanPhone}`);
         });
     }
 
@@ -252,7 +260,9 @@
     function showToast(message) {
         toast.innerText = message;
         toast.className = "show";
-        setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 2500);
+        setTimeout(function(){ 
+            toast.className = toast.className.replace("show", ""); 
+        }, 2500);
     }
 
     // Tính năng tìm kiếm
