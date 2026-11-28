@@ -1,0 +1,274 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh sách liên hệ Phụ huynh</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --border: #e2e8f0;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: #1e293b;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        h2 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+        .search-box {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-box:focus {
+            border-color: var(--primary);
+        }
+        .table-wrapper {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+        th {
+            background-color: #f1f5f9;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        tr:hover {
+            background-color: #f8fafc;
+        }
+        .phone-number {
+            font-weight: 600;
+            color: #059669;
+            font-family: monospace;
+            font-size: 16px;
+        }
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: opacity 0.2s;
+            margin-right: 5px;
+        }
+        .btn:hover { opacity: 0.8; }
+        .btn-copy-all {
+            background-color: #64748b;
+        }
+        /* Toast thông báo */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #10b981;
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        @media (max-width: 600px) {
+            .hide-mobile { display: none; }
+            .btn { padding: 8px 10px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Danh Sách Phụ Huynh Học Sinh</h2>
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 Tìm kiếm theo tên học sinh, lớp, hoặc giáo viên...">
+    
+    <div class="table-wrapper">
+        <table id="dataTable">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Họ và tên</th>
+                    <th class="hide-mobile">Giới tính</th>
+                    <th>Lớp</th>
+                    <th>SĐT Phụ huynh</th>
+                    <th class="hide-mobile">GV Phụ trách</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- Dữ liệu sẽ được chèn tự động bằng JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Thông báo khi copy thành công -->
+<div id="toast">Đã copy!</div>
+
+<script>
+    // Dữ liệu trích xuất từ ảnh
+    const students = [
+        [1, "Đỗ Hoàng Tùng", "Nam", "Lớp 8", "0983969988", "C yến"],
+        [2, "Phạm Đức Anh", "Nam", "Lớp 6A8", "0983125890", "E Liễu"],
+        [3, "Nguyễn Bảo Nam", "Nam", "Lớp 6A8", "0907024485", "E Liễu"],
+        [4, "Phạm Nguyên Vinh", "Nam", "Lớp 7", "0982825622", "C Xuân"],
+        [5, "Đỗ Hải Đăng", "Nam", "7A1", "0965515828", "C Xuân"],
+        [6, "Triệu Huyền Trang", "Nữ", "7A1", "0909591568", "C Mỹ Hạnh"],
+        [7, "Trần Bảo Trang", "Nữ", "7A1", "0986255558", "C Mỹ Hạnh"],
+        [8, "Cao Quốc Anh", "Nam", "7A1", "0912211815", "C Mỹ Hạnh"],
+        [9, "Phan Trọng Tiến", "Nam", "7A1", "0912507811", "C Mỹ Hạnh"],
+        [10, "Đỗ Minh Sơn", "Nam", "7A1", "0943110286", "C Mỹ Hạnh"],
+        [11, "Kiều Gia Huy", "Nam", "7A1", "0984604977", "C Mỹ Hạnh"],
+        [12, "Nguyễn Bảo Phúc", "Nam", "Lớp 6A5", "0919966060", "C Thấm"],
+        [13, "Trương Nhật Nam", "Nam", "Lớp 7A3", "0913293495", "E Vũ Hiên"],
+        [14, "Vũ Gia Huy", "Nam", "Lớp 7A3", "0912330092", "E Vũ Hiên"],
+        [15, "Dương Tuấn Khoa", "Nam", "Lớp 7A3", "0949940133", "E Vũ Hiên"],
+        [16, "Đinh Hải Anh", "Nam", "Lớp 7A3", "0977103233", "E Vũ Hiên"],
+        [17, "Đặng Quốc Gia Huy", "Nam", "Lớp 7A3", "0986064065", "E Vũ Hiên"],
+        [18, "Đỗ Xuân Trung", "Nam", "Lớp 7A3", "0961891468", "E Vũ Hiên"],
+        [19, "Nguyễn Khôi Nguyên", "Nam", "Lớp 7A3", "0976244206", "E Vũ Hiên"],
+        [20, "Vũ Minh Khôi", "Nam", "Lớp 7A3", "0985211086", "E Vũ Hiên"],
+        [21, "Nguyễn Viết Nhật Quang", "Nam", "Lớp 7A3", "0945946345", "E Vũ Hiên"],
+        [22, "Đinh Bình Nguyên", "Nam", "Lớp 7A3", "0376324516", "E Vũ Hiên"],
+        [23, "Lê Đức Đình Trung", "Nam", "Lớp 7A3", "0915331881", "E Vũ Hiên"],
+        [24, "Nguyễn Quang Hưng", "Nam", "Lớp 6A3", "0986634850", "E Hương"],
+        [25, "Lê Tuấn Dũng", "Nam", "Lớp 7A4", "0974431488", "E Hương"],
+        [26, "Nguyễn Đăng Quang", "Nam", "Lớp 6a2", "0935223888", "C Nguyên"],
+        [27, "Phan Huy Tùng", "Nam", "6a2", "0964525858", "C Nguyên"],
+        [28, "Trần Vũ Bảo Ngọc", "Nữ", "Lớp 7A2", "0984193368", "C Dương"],
+        [29, "Nguyễn Đăng Quang", "Nam", "Lớp 7A2", "0918885458", "C Dương"],
+        [30, "Nguyễn Thanh Hà", "Nữ", "Lớp 7A2", "0976264998", "C Dương"],
+        [31, "Vũ Hải Nam", "Nam", "Lớp 7A2", "0945511218", "C Dương"],
+        [32, "Hoàng Long Tùng", "Nam", "Lớp 7A2", "0976582288", "C Dương"],
+        [33, "Trịnh Vũ Trà My", "Nữ", "Lớp 7A2", "0987731317", "C Dương"],
+        [34, "Chu Minh Tuấn", "Nam", "Lớp 7A2", "0965933599", "C Dương"],
+        [35, "Ngô Bảo Hoàng", "Nam", "Lớp 7A2", "0989203527", "C Dương"],
+        [36, "Chu Nguyễn Việt Anh", "Nam", "Lớp 7A8", "0973446996", "C Mùi"],
+        [37, "Trần Cảnh Bình", "Nam", "Lớp 7A8", "0915092090", "C Mùi"],
+        [38, "Phạm Minh Đức", "Nam", "Lớp 8A1", "0978488457", "A Dũng"],
+        [39, "Nguyễn Như Quý Kiên", "Nam", "Lớp 8A2", "0906194152", "A Dũng"],
+        [40, "Phạm Khánh Ngân", "Nữ", "8A7", "975650495", "C Phương Dung"],
+        [41, "Nguyễn Đăng Phú", "Nam", "8A6", "935223888", "C Phương Dung"],
+        [42, "Nguyễn Thuận An", "Nữ", "Lớp 7", "0979352911", "c Mùi"],
+        [43, "Mai Xuân Minh Trí", "Nam", "Lớp 6A9", "987360207", "c Mùi"],
+        [44, "Nguyễn Lĩnh Đạt", "Nam", "Lớp 6A7", "979629691", "c Hằng"],
+        [45, "Trần Hữu Gia Hưng", "Nam", "Lớp 6A7", "919150591", "c Hằng"],
+        [46, "Nguyễn Nam Anh", "Nam", "Lớp 6A7", "886948888", "c Hằng"],
+        [47, "Nguyễn Ngọc Cẩm Tú", "Nữ", "Lớp 6A7", "989533136", "c Hằng"],
+        [48, "Phạm Đức Minh", "Nam", "Lớp 6A7", "985991992", "c Hằng"]
+    ];
+
+    const tbody = document.getElementById('tableBody');
+    const searchInput = document.getElementById('searchInput');
+    const toast = document.getElementById('toast');
+
+    // Hàm hiển thị dữ liệu ra bảng
+    function renderTable(data) {
+        tbody.innerHTML = '';
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${row[0]}</td>
+                <td><strong>${row[1]}</strong></td>
+                <td class="hide-mobile">${row[2]}</td>
+                <td>${row[3]}</td>
+                <td class="phone-number">${row[4]}</td>
+                <td class="hide-mobile">${row[5]}</td>
+                <td>
+                    <button class="btn" onclick="copyText('${row[4]}', 'SĐT')">Copy SĐT</button>
+                    <button class="btn btn-copy-all" onclick="copyFullInfo('${row[1]}', '${row[3]}', '${row[4]}')">Copy Info</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Hàm copy text
+    function copyText(text, type) {
+        // Xóa khoảng trắng và các ký tự lạ trong số điện thoại
+        let cleanText = text.replace(/[^0-9]/g, ''); 
+        
+        navigator.clipboard.writeText(cleanText).then(() => {
+            showToast(`Đã copy ${type}: ${cleanText}`);
+        }).catch(err => {
+            alert('Lỗi khi copy: ' + err);
+        });
+    }
+
+    // Hàm copy thông tin đầy đủ (Tên + Lớp + SĐT)
+    function copyFullInfo(name, className, phone) {
+        let cleanPhone = phone.replace(/[^0-9]/g, '');
+        let textToCopy = `${name} - ${className} - ${cleanPhone}`;
+        
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            showToast(`Đã copy: ${textToCopy}`);
+        }).catch(err => {
+            alert('Lỗi khi copy: ' + err);
+        });
+    }
+
+    // Hiển thị thông báo Toast
+    function showToast(message) {
+        toast.innerText = message;
+        toast.className = "show";
+        setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 2500);
+    }
+
+    // Tính năng tìm kiếm
+    searchInput.addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const filteredData = students.filter(student => {
+            return student[1].toLowerCase().includes(searchTerm) || // Tìm theo tên
+                   student[3].toLowerCase().includes(searchTerm) || // Tìm theo lớp
+                   student[5].toLowerCase().includes(searchTerm);   // Tìm theo giáo viên
+        });
+        renderTable(filteredData);
+    });
+
+    // Khởi chạy lần đầu
+    renderTable(students);
+</script>
+
+</body>
+</html>
